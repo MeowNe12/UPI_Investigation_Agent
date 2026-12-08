@@ -1,0 +1,62 @@
+[
+  {
+    "transaction_ref": "123456789012",
+    "amount_paise": 50000,
+    "transaction_at": "2026-12-04T10:15:00+05:30",
+    "upi_status": "FAILED",
+    "debit_status": "POSTED",
+    "debited_at": "2026-12-04T10:15:02+05:30",
+    "credit_status": "NOT_POSTED",
+    "credited_at": null,
+    "reversal_status": "PENDING",
+    "reversed_at": null
+  },
+  {
+    "transaction_ref": "123456789013",
+    "amount_paise": 25000,
+    "transaction_at": "2026-12-06T00:05:00+05:30",
+    "upi_status": "PENDING",
+    "debit_status": "POSTED",
+    "debited_at": "2026-12-06T00:05:03+05:30",
+    "credit_status": "UNKNOWN",
+    "credited_at": null,
+    "reversal_status": "UNKNOWN",
+    "reversed_at": null
+  },
+  {
+    "transaction_ref": "123456789014",
+    "amount_paise": 75000,
+    "transaction_at": "2026-12-05T16:20:00+05:30",
+    "upi_status": "SUCCESS",
+    "debit_status": "POSTED",
+    "debited_at": "2026-12-05T16:20:02+05:30",
+    "credit_status": "POSTED",
+    "credited_at": "2026-12-05T16:20:05+05:30",
+    "reversal_status": "NOT_REQUIRED",
+    "reversed_at": null
+  },
+  {
+    "transaction_ref": "123456789015",
+    "amount_paise": 120000,
+    "transaction_at": "2026-12-05T14:35:00+05:30",
+    "upi_status": "SUCCESS",
+    "debit_status": "POSTED",
+    "debited_at": "2026-12-05T14:35:02+05:30",
+    "credit_status": "UNKNOWN",
+    "credited_at": null,
+    "reversal_status": "UNKNOWN",
+    "reversed_at": null
+  },
+  {
+    "transaction_ref": "123456789016",
+    "amount_paise": 35000,
+    "transaction_at": "2026-12-04T12:10:00+05:30",
+    "upi_status": "FAILED",
+    "debit_status": "POSTED",
+    "debited_at": "2026-12-04T12:10:02+05:30",
+    "credit_status": "NOT_POSTED",
+    "credited_at": null,
+    "reversal_status": "POSTED",
+    "reversed_at": "2026-12-05T09:00:00+05:30"
+  }
+]

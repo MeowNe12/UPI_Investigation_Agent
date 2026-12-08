@@ -1,0 +1,12 @@
+[
+  {
+    "transaction_ref": "123456789012",
+    "complaint_status": "OPEN",
+    "complaint_id": "CMP-001"
+  },
+  {
+    "transaction_ref": "123456789013",
+    "complaint_status": "NOT_FOUND",
+    "complaint_id": null
+  }
+]

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UPI transfer investigation</title>
+  <style>
+    :root { color: #142f34; background: #edf4f2; font: 16px/1.55 system-ui, sans-serif; }
+    body { margin: 0; }
+    main { width: min(42rem, calc(100% - 2rem)); margin: 9vh auto 2rem; }
+    h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.05; margin: 0 0 1rem; }
+    h2 { font-size: 1.15rem; margin-top: 0; }
+    section, form { padding: clamp(1rem, 4vw, 1.75rem); background: #fff; border: 1px solid #c8ded8; border-radius: 1rem; margin-top: 1rem; }
+    label { display: block; font-weight: 650; margin-bottom: .4rem; }
+    input, button { box-sizing: border-box; border-radius: .45rem; padding: .62rem .8rem; font: inherit; }
+    input { border: 1px solid #6c9390; width: min(100%, 16rem); }
+    button { background: #145b57; color: white; border: 1px solid #145b57; cursor: pointer; margin-top: .5rem; }
+    button:disabled { opacity: .6; cursor: wait; }
+    a { color: #145b57; }
+    dl { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+    dd { margin: 0; font-weight: 650; }
+    #summary { white-space: pre-line; }
+    #status { min-height: 1.6rem; }
+    #timeline { list-style: none; margin: 0 0 1.3rem; padding-left: .45rem; }
+    #timeline li { position: relative; border-left: 2px solid #c8ded8; padding: 0 0 .75rem 1rem; }
+    #timeline li:last-child { padding-bottom: 0; }
+    #timeline li::before { content: ''; position: absolute; top: .47rem; left: -.33rem; width: .55rem; height: .55rem; border-radius: 50%; background: #145b57; }
+    #timeline small, #timeline time { display: block; color: #34565b; font-size: .875rem; }
+    #reason-block, #timeline-block, #guidelines { margin-top: 1.25rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>UPI transfer investigation</h1>
+    <p>Check the debit, beneficiary credit, and reversal for a demo transfer.</p>
+    <form id="investigation">
+      <label for="reference">UPI reference number</label>
+      <input id="reference" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" aria-describedby="sample" required>
+      <button type="submit">Investigate</button>
+      <p id="sample">Demo reference <code>123456789012</code></p>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="result" hidden>
+      <h2>Investigation result</h2>
+      <dl id="records"></dl>
+      <p id="summary"></p>
+      <div id="recommendation">
+        <h2 id="recommendation-title">Next step</h2>
+        <p id="next-step"></p>
+      </div>
+      <div id="reason-block" hidden>
+        <h2 id="reason-title">Why this next step?</h2>
+        <p id="reason"></p>
+      </div>
+      <div id="timeline-block" hidden>
+        <h2>Transaction timeline</h2>
+        <ol id="timeline"></ol>
+      </div>
+      <div id="guidelines">
+        <h2>Guidelines</h2>
+        <p id="guideline-status"></p>
+        <ul id="sources"></ul>
+      </div>
+    </section>
+  </main>
+  <script>
+    const form = document.querySelector('#investigation');
+    const status = document.querySelector('#status');
+    const panel = document.querySelector('#result');
+    const records = document.querySelector('#records');
+    const sources = document.querySelector('#sources');
+    const fields = {
+      upi_status: 'UPI status', debit_status: 'Sender debit',
+      credit_status: 'Beneficiary credit', reversal_status: 'Reversal',
+    };
+    const requestErrors = {
+      404: 'The investigation endpoint is unavailable. Open the app on port 8001.',
+      422: 'Enter a 12-digit UPI reference.',
+      503: 'The agent could not complete the lookup. Check that Ollama and the mock banking API on port 8002 are running, then try again.',
+    };
+    const guidelineMessages = {
+      NOT_CONFIGURED: 'Oracle settings are missing. Restart the app with python -m service_pipeline.run_app.',
+      UNAVAILABLE: 'The app could not retrieve the guidelines from Oracle. Check the app terminal for details.',
+    };
+    const complaintLabels = {
+      OPEN: 'Open',
+      NOT_FOUND: 'No complaint on record',
+      UNKNOWN: 'Status could not be verified',
+    };
+    const timelineLabels = {
+      TRANSFER: 'UPI transfer', DEBIT: 'Sender debit', CREDIT: 'Beneficiary credit', REVERSAL: 'Reversal',
+    };
+    const statusLabels = {
+      INITIATED: 'Initiated', POSTED: 'Posted', NOT_POSTED: 'Not posted',
+      PENDING: 'Pending', UNKNOWN: 'Unconfirmed', NOT_REQUIRED: 'Not required',
+    };
+    const indiaTime = new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'medium', hourCycle: 'h23',
+    });
+
+    function appendRecord(label, text) {
+      const term = document.createElement('dt');
+      const value = document.createElement('dd');
+      term.textContent = label;
+      value.textContent = text;
+      records.append(term, value);
+    }
+
+    function showRecommendation(data) {
+      const panel = document.querySelector('#recommendation');
+      panel.hidden = data.lookup_status === 'NOT_FOUND';
+      const title = document.querySelector('#recommendation-title');
+      const description = document.querySelector('#next-step');
+
+      let verifiedOutcome;
+      let outcomeReason;
+      if (!data.next_step && data.transaction?.credit_status === 'POSTED') {
+        verifiedOutcome = 'The beneficiary already received the money. The bank record confirms the credit posted.';
+        outcomeReason = 'The beneficiary’s bank record marks the credit as posted.';
+      } else if (!data.next_step && data.transaction?.reversal_status === 'POSTED') {
+        verifiedOutcome = 'The reversal posted. The money was returned to the sender’s account.';
+        outcomeReason = 'The sender’s bank record marks the reversal as posted.';
+      }
+
+      title.textContent = verifiedOutcome ? 'Verified outcome' : 'Next step';
+      description.textContent = data.next_step ?? verifiedOutcome ?? 'The agent could not produce a next step. You can retry the investigation.';
+      const reason = data.reason ?? outcomeReason;
+      document.querySelector('#reason-block').hidden = !reason;
+      const reasonTitle = verifiedOutcome ? 'Why this outcome?' : 'What the records show';
+      document.querySelector('#reason-title').textContent = data.next_step ? 'Why this next step?' : reasonTitle;
+      document.querySelector('#reason').textContent = reason ?? '';
+    }
+
+    function showTimeline(events) {
+      document.querySelector('#timeline-block').hidden = !events.length;
+      const timeline = document.querySelector('#timeline');
+      timeline.replaceChildren();
+      for (const event of events) {
+        const item = document.createElement('li');
+        const label = document.createElement('strong');
+        label.textContent = `${timelineLabels[event.event]} — ${statusLabels[event.status] ?? event.status}`;
+        item.append(label);
+        if (event.timestamp) {
+          const time = document.createElement('time');
+          time.dateTime = event.timestamp;
+          time.textContent = `${indiaTime.format(new Date(event.timestamp))} IST`;
+          item.append(time);
+        } else if (event.status === 'POSTED') {
+          const note = document.createElement('small');
+          note.textContent = 'Posting time unavailable';
+          item.append(note);
+        }
+        timeline.append(item);
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button');
+      button.disabled = true;
+      panel.hidden = true;
+      status.textContent = 'Investigating. The local model can take a few minutes.';
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({transaction_ref: document.querySelector('#reference').value}),
+        });
+        if (!response.ok) {
+          throw new Error(requestErrors[response.status] ?? 'The investigation failed. Try again or check the app server terminal.');
+        }
+        const data = await response.json();
+        records.replaceChildren();
+        for (const [key, label] of Object.entries(fields)) {
+          if (!data.transaction) break;
+          appendRecord(label, data.transaction[key].toLowerCase().replaceAll('_', ' '));
+        }
+        if (data.complaint) {
+          const complaintLabel = complaintLabels[data.complaint.complaint_status];
+          const complaintId = data.complaint.complaint_id;
+          appendRecord('Complaint', complaintId ? `${complaintLabel} (${complaintId})` : complaintLabel);
+        }
+        document.querySelector('#summary').textContent = data.answer;
+        showRecommendation(data);
+        showTimeline(data.timeline ?? []);
+        document.querySelector('#guidelines').hidden = data.guideline_status === 'NOT_REQUIRED';
+        document.querySelector('#guideline-status').textContent = guidelineMessages[data.guideline_status]
+          ?? (data.sources.length ? '' : 'The agent did not cite a guideline for this result.');
+        sources.replaceChildren();
+        for (const source of data.sources) {
+          const url = new URL(source.url);
+          if (url.protocol !== 'https:') continue;
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = url.href;
+          link.textContent = `${source.title} — ${source.section}`;
+          item.append(link);
+          sources.append(item);
+        }
+        status.textContent = 'Investigation complete.';
+        panel.hidden = false;
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

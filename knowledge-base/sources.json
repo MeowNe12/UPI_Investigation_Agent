@@ -1,0 +1,52 @@
+[
+  {
+    "document_id": "RBI_UPI_TAT",
+    "title": "RBI framework for failed payment transactions",
+    "source_reference": "https://www.rbi.org.in/commonman/Upload/English/Notification/PDFs/NT6720092019.pdf",
+    "ingestion_file": "documents/rbi-failed-transactions.pdf",
+    "sections": [
+      {
+        "page": 4,
+        "label": "UPI funds transfers, table row 4(a)",
+        "table_row": {
+          "match": "account is not credited (transfer of funds)",
+          "columns": {"Incident": 2, "Reversal timeline": 7, "Compensation": 11}
+        }
+      }
+    ],
+    "applicable_when": {
+      "upi_status": "FAILED",
+      "debit_status": "POSTED",
+      "credit_status": "NOT_POSTED"
+    },
+    "reversal_deadline_days": 1
+  },
+  {
+    "document_id": "NPCI_UPI_HELP",
+    "title": "NPCI UPI Help guidelines",
+    "excluded_when": [
+      {"credit_status": "POSTED"},
+      {"reversal_status": "POSTED"}
+    ],
+    "source_reference": "https://www.npci.org.in/uploads/UPI_Help_Brand_Guidelines_86c8c28922.pdf",
+    "ingestion_file": "documents/npci-upi-help.pdf",
+    "sections": [
+      {
+        "page": 28,
+        "label": "UPI Help FAQs, pending transfers and raising a complaint",
+        "excerpts": [
+          {"start": "What is Pending Transaction?", "end": "What is Failed Transaction?"},
+          {"start": "How to use UPI HELP?"}
+        ]
+      },
+      {
+        "page": 29,
+        "label": "UPI Help FAQs, complaint eligibility and checking status",
+        "excerpts": [
+          {"start": "How can I know the current status of my complaint?", "end": "When can I raise complaint on a particular transactions?"},
+          {"start": "What is the benefit of using refresh button?"}
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "document_id": "RBI_UPI_TAT",
+  "sections": [
+    {
+      "section": "September 20, 2019 circular summary, table row 4(a)",
+      "text": "For a failed UPI funds transfer where the sender was debited and the beneficiary bank cannot credit the beneficiary, the beneficiary bank must auto-reverse by the end of the next calendar date after the transaction (T+1). Compensation is INR 100 per day for delay beyond T+1. Where applicable, compensation is credited automatically. This row covers funds transfers."
+    }
+  ]
+}
